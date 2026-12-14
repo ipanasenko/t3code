@@ -600,7 +600,7 @@ export function buildThreadActionMenuItems(
               },
         ]
       : []),
-    ...(state.notificationMenu ? [state.notificationMenu] : []),
+    ...(state.notificationMenu ? [{ ...state.notificationMenu, icon: "bell" }] : []),
     ...(state.grouped !== undefined
       ? buildGroupMenuItems({ grouped: state.grouped, groups: state.groups ?? [] }, resolve)
       : []),

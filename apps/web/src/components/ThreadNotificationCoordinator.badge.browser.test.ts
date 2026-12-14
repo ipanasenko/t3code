@@ -513,12 +513,25 @@ it("notifies like the sidebar when the filtered project has not loaded", async (
 it("keeps a waking thread silent until mute expires without replaying its request", async () => {
   await using app = setup();
   using _timers = fakeTimers();
+  vi.setSystemTime(new Date("2026-09-13T07:00:00.000Z"));
   state.mode = "notifications-and-sound";
   state.inApp = true;
   app.start();
   const keys = ["one:thread"];
   using _cleanup = { [Symbol.dispose]: () => setThreadMute(keys, null) };
   await readThreadNotificationMenu(keys).run("notifications:hour");
+  state.shells.set("one", {
+    status: "live",
+    snapshot: Option.some({
+      threads: [
+        {
+          ...toV2ThreadShell(thread),
+          snoozedAt: SHELL_NOW,
+          snoozedUntil: DateTime.makeUnsafe("2026-09-13T09:00:00.000Z"),
+        },
+      ],
+    }),
+  });
   const approval = { hasPendingApprovals: true };
   focused = true;
   state.shells.set("one", shell(approval));
@@ -539,6 +552,30 @@ it("keeps a waking thread silent until mute expires without replaying its reques
   await readThreadNotificationMenu(keys).run("notifications:forever");
   expect(TestNotification.sent[1]!.close).toHaveBeenCalled();
   expect(TestNotification.sent[0]!.close).not.toHaveBeenCalled();
+});
+
+it("replaces mixed mute durations without replaying a completion on expiry", async () => {
+  await using app = setup();
+  using _timers = fakeTimers();
+  vi.setSystemTime(new Date("2026-09-13T07:00:00.000Z"));
+  app.start();
+  const environments = ["one", "two"];
+  const keys = environments.map((id) => `${id}:thread`);
+  using _cleanup = { [Symbol.dispose]: () => setThreadMute(keys, null) };
+  await readThreadNotificationMenu(["one:thread"]).run("notifications:forever");
+  await readThreadNotificationMenu(keys).run("notifications:hour");
+  const complete = (turnId: string, completedAt: string) => {
+    for (const id of environments) {
+      state.shells.set(id, shell({ latestTurn: { turnId, state: "completed", completedAt } }));
+    }
+  };
+  complete("turn", "2026-09-13T07:00:00.000Z");
+  expect(TestNotification.sent).toHaveLength(0);
+  vi.advanceTimersByTime(3_600_000);
+  complete("turn", "2026-09-13T07:00:00.000Z");
+  expect(TestNotification.sent).toHaveLength(0);
+  complete("next", "2026-09-13T08:00:00.000Z");
+  expect(TestNotification.sent).toHaveLength(2);
 });
 
 it("restores thread overrides after tomorrow's mute even with global alerts off", async () => {
