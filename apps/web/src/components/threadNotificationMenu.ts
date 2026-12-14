@@ -41,8 +41,7 @@ export function readThreadNotificationMenu(keys: readonly string[], resolve: Mes
   const mutes = readThreadMutes();
   const now = Date.now();
   const muted = keys.filter((key) => isThreadMuted(mutes[key], now));
-  const targets =
-    muted.length === keys.length ? keys : keys.filter((key) => !isThreadMuted(mutes[key], now));
+  const tomorrow = tomorrowMorning();
   const channels = keys.map((key) => notificationChannels(settings, overrides[key]));
   const children: ContextMenuItem<NotificationMenuId>[] = [];
   if (muted.length > 0) {
@@ -60,7 +59,7 @@ export function readThreadNotificationMenu(keys: readonly string[], resolve: Mes
     {
       id: "notifications:tomorrow",
       label: resolve(msg("Mute until tomorrow")),
-      detail: formatShortTimestamp(tomorrowMorning().toISOString(), settings.timestampFormat),
+      detail: formatShortTimestamp(tomorrow.toISOString(), settings.timestampFormat),
     },
   );
   for (const { key, label } of CHANNELS) {
@@ -101,13 +100,13 @@ export function readThreadNotificationMenu(keys: readonly string[], resolve: Mes
           setThreadMute(muted, null);
           return;
         case "notifications:forever":
-          setThreadMute(targets, "forever");
+          setThreadMute(keys, "forever");
           return;
         case "notifications:hour":
-          setThreadMute(targets, Date.now() + 3_600_000);
+          setThreadMute(keys, Date.now() + 3_600_000);
           return;
         case "notifications:tomorrow":
-          setThreadMute(targets, tomorrowMorning().getTime());
+          setThreadMute(keys, tomorrow.getTime());
           return;
         case "notifications:reset":
           updateThreadNotificationOverrides(keys, null);

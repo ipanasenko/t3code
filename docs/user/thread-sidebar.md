@@ -102,7 +102,9 @@ Customize presets in **Settings → Threads → Snooze options** (durations like
 
 ### Thread notifications
 
-On web or desktop, right-click a thread or a selection of threads and open **Notifications**. Choose **Mute indefinitely**, **Mute for 1 hour**, or **Mute until tomorrow** (9 AM local time). Hover over the crossed-out bell to see when alerts resume, or choose **Unmute notifications** to resume early.
+On web or desktop, right-click a thread or a selection of threads and open **Notifications**. Choose **Mute indefinitely**, **Mute for 1 hour**, or **Mute until tomorrow** (9 AM local time). The new duration applies to every selected thread, including ones already muted.
+
+Hover over the crossed-out bell to see when alerts resume, or choose **Unmute notifications** to resume early.
 
 To override the defaults on this device, turn **In-app notifications**, **System notifications**, or **Sound** on or off. Each option follows your global settings until you change it. **Use global settings** clears the overrides.
 
