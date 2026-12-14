@@ -148,6 +148,7 @@ import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAnd
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+import { readThreadNotificationMenu } from "./threadNotificationMenu";
 import { useThreadMutes } from "../threadMutes";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
@@ -196,7 +197,6 @@ import {
   buildDraftActionMenuItems,
   buildGroupMenuItems,
   buildSidebarThreadMenuItems,
-  readThreadMuteMenu,
   canMarkLatestRunUnread,
   joinMenuGroups,
   isThreadTriageAction,
@@ -2919,7 +2919,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         timestampFormat,
         selectedThreads[0]!.environmentId,
       );
-      const muteMenu = readThreadMuteMenu(threadKeys, messages);
+      const notifications = readThreadNotificationMenu(threadKeys, messages);
       const groups = joinableGroups(selectedThreads);
       const clicked = await settlePromise(() =>
         api.contextMenu.show(
@@ -2952,7 +2952,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     },
                   ]
                 : []),
-              ...muteMenu.items,
+              notifications.item,
               {
                 id: "settle",
                 label: gt`Settle (${{ count: settlingThreads.length }})`,
@@ -3000,7 +3000,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ),
       );
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      if (muteMenu.run(clicked.value)) {
+      if (clicked.value.startsWith("notifications:")) {
+        await notifications.run(clicked.value);
         clearSelection();
         return;
       }
@@ -3240,7 +3241,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
-        const muteMenu = readThreadMuteMenu([threadKey], messages);
+        const notifications = readThreadNotificationMenu([threadKey], messages);
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildSidebarThreadMenuItems({
@@ -3256,7 +3257,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               isPinned,
               isSettled,
               isSnoozed,
-              muteMenu: muteMenu.items,
+              notificationMenu: notifications.item,
               canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
               isRegeneratingTitle,
               isRunning: !threadRuntimeCanArchive(thread.runtime),
@@ -3290,7 +3291,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
-        if (muteMenu.run(clicked.value)) return;
+        if (clicked.value.startsWith("notifications:")) return notifications.run(clicked.value);
         if (
           threadActionRequiresOperate(clicked.value) &&
           !checkThreadOperations([thread], isThreadTriageAction(clicked.value))

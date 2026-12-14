@@ -28,13 +28,13 @@ import { msg } from "gt-react";
 import { pickSnoozePreset, resolveSnoozePresets } from "../components/Sidebar.snooze";
 import {
   buildThreadActionMenuItems,
-  readThreadMuteMenu,
   canMarkLatestRunUnread,
   isThreadTriageAction,
   threadActionRequiresOperate,
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
+import { readThreadNotificationMenu } from "../components/threadNotificationMenu";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -158,11 +158,11 @@ export function useThreadActionMenu(input: {
     const groups = joinableGroups([thread]);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
-    const muteMenu = isShownUnderParent(threadRef, thread.lineage, readDelegatedUnderParent())
+    const notifications = isShownUnderParent(threadRef, thread.lineage, readDelegatedUnderParent())
       ? null
-      : readThreadMuteMenu([scopedThreadKey(threadRef)]);
+      : readThreadNotificationMenu([scopedThreadKey(threadRef)]);
     const items = buildThreadActionMenuItems({
-      muteMenu: muteMenu?.items ?? [],
+      notificationMenu: notifications?.item ?? null,
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
       canTriage: threadTriagePermitted(threadRef.environmentId),
       canFind: onFind !== undefined,
@@ -193,7 +193,7 @@ export function useThreadActionMenu(input: {
       ...(shortcutLabel ? { shortcutLabel } : {}),
     });
     const run = async (action: ThreadActionMenuId) => {
-      if (muteMenu?.run(action)) return;
+      if (action.startsWith("notifications:")) return notifications?.run(action);
       const api = readLocalApi();
       if (!api) return;
       if (

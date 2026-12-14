@@ -2,7 +2,7 @@ import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/c
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
 
-import { isThreadMuted, readThreadMutes, setThreadMute } from "../threadMutes";
+import type { NotificationMenuId } from "./threadNotificationMenu";
 import { m, type MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
@@ -18,7 +18,7 @@ export type ThreadActionMenuId =
   | "auto-settle"
   | "auto-settle:enabled"
   | "auto-settle:disabled"
-  | MuteMenuId
+  | NotificationMenuId
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
@@ -120,7 +120,7 @@ export interface ThreadActionMenuState {
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
-  readonly muteMenu: ReadonlyArray<ContextMenuItem<MuteMenuId>>;
+  readonly notificationMenu: ContextMenuItem<NotificationMenuId> | null;
   readonly isSnoozed: boolean;
   readonly canSnoozeNow: boolean;
   readonly isRegeneratingTitle: boolean;
@@ -165,10 +165,9 @@ export type SidebarThreadMenuState = Omit<
  * Hand off are only submenus; their children decide.
  */
 export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean {
-  if (action.startsWith("mute:")) return false;
+  if (action.startsWith("notifications:")) return false;
   return ![
-    "mute",
-    "unmute",
+    "notifications",
     "find",
     "organize",
     "hand-off",
@@ -271,58 +270,6 @@ function withShortcutDetails(
     const label = command ? shortcutLabel(command) : null;
     return label ? { ...item, detail: label } : item;
   });
-}
-
-const MUTE_OPTIONS = [
-  { id: "mute:1", label: msg("For 1 hour"), hours: 1 },
-  { id: "mute:8", label: msg("For 8 hours"), hours: 8 },
-  { id: "mute:24", label: msg("For 24 hours"), hours: 24 },
-  { id: "mute:forever", label: msg("Indefinitely"), hours: null },
-] as const;
-
-type MuteMenuId = "mute" | "unmute" | (typeof MUTE_OPTIONS)[number]["id"];
-
-export function readThreadMuteMenu(keys: readonly string[], resolve: MessageResolver = m) {
-  const mutes = readThreadMutes();
-  const now = Date.now();
-  const muted = keys.filter((key) => isThreadMuted(mutes[key], now));
-  const unmuted = keys.filter((key) => !isThreadMuted(mutes[key], now));
-  const items: ContextMenuItem<MuteMenuId>[] = [];
-  if (unmuted.length > 0) {
-    items.push({
-      id: "mute",
-      label:
-        keys.length === 1
-          ? resolve(msg("Mute notifications"))
-          : resolve(msg`Mute notifications (${{ count: unmuted.length }})`),
-      children: MUTE_OPTIONS.map(({ id, label }) => ({ id, label: resolve(label) })),
-    });
-  }
-  if (muted.length > 0) {
-    items.push({
-      id: "unmute",
-      label:
-        keys.length === 1
-          ? resolve(msg("Unmute notifications"))
-          : resolve(msg`Unmute notifications (${{ count: muted.length }})`),
-    });
-  }
-  return {
-    items,
-    run(action: string) {
-      if (action === "unmute") {
-        setThreadMute(muted, null);
-        return true;
-      }
-      const option = MUTE_OPTIONS.find(({ id }) => id === action);
-      if (!option) return false;
-      setThreadMute(
-        unmuted,
-        option.hours === null ? "forever" : Date.now() + option.hours * 3_600_000,
-      );
-      return true;
-    },
-  };
 }
 
 function snoozeChildren(
@@ -451,7 +398,7 @@ export function buildSidebarThreadMenuItems(
               },
         ]
       : []),
-    ...state.muteMenu,
+    ...(state.notificationMenu ? [state.notificationMenu] : []),
     ...(state.supports.settlement
       ? [
           state.isSettled
@@ -653,7 +600,7 @@ export function buildThreadActionMenuItems(
               },
         ]
       : []),
-    ...state.muteMenu,
+    ...(state.notificationMenu ? [state.notificationMenu] : []),
     ...(state.grouped !== undefined
       ? buildGroupMenuItems({ grouped: state.grouped, groups: state.groups ?? [] }, resolve)
       : []),

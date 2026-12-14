@@ -63,6 +63,10 @@ import { usePreviewMiniPlayerStore } from "../previewMiniPlayerStore";
 import { clearThreadPreviewState } from "../previewStateStore";
 import { useRightPanelStore } from "../rightPanelStore";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
+import {
+  readThreadNotificationOverrides,
+  updateThreadNotificationOverrides,
+} from "../threadNotificationOverrides";
 import { readThreadMutes, setThreadMute } from "../threadMutes";
 import { removeThreadDetailsExpanded } from "../threadDetailsExpandedStore";
 import { buildThreadRouteParams, resolveThreadRouteRef } from "../threadRoutes";
@@ -275,6 +279,7 @@ function clearDeletedThreadUiState(ref: ScopedThreadRef) {
   removeThreadDetailsExpanded(ref);
   const key = scopedThreadKey(ref);
   if (readThreadMutes()[key] !== undefined) setThreadMute([key], null);
+  if (readThreadNotificationOverrides()[key]) updateThreadNotificationOverrides([key], null);
 }
 
 /** A No project thread that already has its own folder, on a server that can promote it. */

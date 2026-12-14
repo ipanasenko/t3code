@@ -23578,14 +23578,16 @@
   "f98a3eced4876b0c": "Freizeit und Leben",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogramm",
-  "f0cd94593cb36847": "Für 1 Stunde",
-  "ef69761fb2c9a2f5": "Für 8 Stunden",
-  "62a7875166ff321a": "Für 24 Stunden",
-  "fd8f6e4bcc88bf19": "Unbegrenzt",
-  "b9d2f18d8979851f": "Benachrichtigungen stummschalten",
-  "590947fbce89e3e2": ["Benachrichtigungen stummschalten (", ["count"], ")"],
   "83f4910b9deaae96": "Stummschaltung aufheben",
   "291f4ea77256067b": ["Stummschaltung aufheben (", ["count"], ")"],
   "4dcd5a97eef9116e": "Benachrichtigungen dauerhaft stummgeschaltet",
-  "09b473121958e2ad": ["Benachrichtigungen stumm bis ", ["time"]]
+  "09b473121958e2ad": ["Benachrichtigungen stumm bis ", ["time"]],
+  "a61dd7d9cea9c104": "Systembenachrichtigungen",
+  "9bdaf6daf6a03981": "Ton",
+  "b6a68741a3aa5d89": "Unbegrenzt stummschalten",
+  "b8b2c34933c3cf19": "Für 1 Stunde stummschalten",
+  "4aa970584e6094d1": "Bis morgen stummschalten",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Globale Einstellungen verwenden",
+  "dabbf8bb161155ff": ["Benachrichtigungen (", ["count"], ")"]
 }

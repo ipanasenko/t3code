@@ -23203,14 +23203,16 @@
   "f98a3eced4876b0c": "Fun and life",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "f0cd94593cb36847": "For 1 hour",
-  "ef69761fb2c9a2f5": "For 8 hours",
-  "62a7875166ff321a": "For 24 hours",
-  "fd8f6e4bcc88bf19": "Indefinitely",
-  "b9d2f18d8979851f": "Mute notifications",
-  "590947fbce89e3e2": ["Mute notifications (", ["count"], ")"],
   "83f4910b9deaae96": "Unmute notifications",
   "291f4ea77256067b": ["Unmute notifications (", ["count"], ")"],
   "4dcd5a97eef9116e": "Notifications muted indefinitely",
-  "09b473121958e2ad": ["Notifications muted until ", ["time"]]
+  "09b473121958e2ad": ["Notifications muted until ", ["time"]],
+  "a61dd7d9cea9c104": "System notifications",
+  "9bdaf6daf6a03981": "Sound",
+  "b6a68741a3aa5d89": "Mute indefinitely",
+  "b8b2c34933c3cf19": "Mute for 1 hour",
+  "4aa970584e6094d1": "Mute until tomorrow",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Use global settings",
+  "dabbf8bb161155ff": ["Notifications (", ["count"], ")"]
 }

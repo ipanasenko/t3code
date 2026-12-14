@@ -25188,14 +25188,16 @@
   "f98a3eced4876b0c": "Rozrywka i życie",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "f0cd94593cb36847": "Na 1 godzinę",
-  "ef69761fb2c9a2f5": "Na 8 godzin",
-  "62a7875166ff321a": "Na 24 godziny",
-  "fd8f6e4bcc88bf19": "Bezterminowo",
-  "b9d2f18d8979851f": "Wycisz powiadomienia",
-  "590947fbce89e3e2": ["Wycisz powiadomienia (", ["count"], ")"],
   "83f4910b9deaae96": "Włącz powiadomienia ponownie",
   "291f4ea77256067b": ["Włącz powiadomienia ponownie (", ["count"], ")"],
   "4dcd5a97eef9116e": "Powiadomienia wyciszone bezterminowo",
-  "09b473121958e2ad": ["Powiadomienia wyciszone do ", ["time"]]
+  "09b473121958e2ad": ["Powiadomienia wyciszone do ", ["time"]],
+  "a61dd7d9cea9c104": "Powiadomienia systemowe",
+  "9bdaf6daf6a03981": "Dźwięk",
+  "b6a68741a3aa5d89": "Wycisz bezterminowo",
+  "b8b2c34933c3cf19": "Wycisz na 1 godzinę",
+  "4aa970584e6094d1": "Wycisz do jutra",
+  "ec88119e5d2dfbe2": "Globalne",
+  "5960809b142a1940": "Użyj ustawień globalnych",
+  "dabbf8bb161155ff": ["Powiadomienia (", ["count"], ")"]
 }

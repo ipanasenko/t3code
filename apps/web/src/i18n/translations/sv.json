@@ -23344,14 +23344,16 @@
   "f98a3eced4876b0c": "Fritid och liv",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "f0cd94593cb36847": "I 1 timme",
-  "ef69761fb2c9a2f5": "I 8 timmar",
-  "62a7875166ff321a": "I 24 timmar",
-  "fd8f6e4bcc88bf19": "Tills vidare",
-  "b9d2f18d8979851f": "Tysta aviseringar",
-  "590947fbce89e3e2": ["Tysta aviseringar (", ["count"], ")"],
   "83f4910b9deaae96": "Slå på aviseringar",
   "291f4ea77256067b": ["Slå på aviseringar (", ["count"], ")"],
   "4dcd5a97eef9116e": "Aviseringar tystade tills vidare",
-  "09b473121958e2ad": ["Aviseringar tystade till ", ["time"]]
+  "09b473121958e2ad": ["Aviseringar tystade till ", ["time"]],
+  "a61dd7d9cea9c104": "Systemaviseringar",
+  "9bdaf6daf6a03981": "Ljud",
+  "b6a68741a3aa5d89": "Tysta tills vidare",
+  "b8b2c34933c3cf19": "Tysta i 1 timme",
+  "4aa970584e6094d1": "Tysta till i morgon",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Använd globala inställningar",
+  "dabbf8bb161155ff": ["Aviseringar (", ["count"], ")"]
 }

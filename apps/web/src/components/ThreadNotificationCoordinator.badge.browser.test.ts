@@ -99,7 +99,9 @@ vi.mock(import("../threadNotifications"), async (original) => ({
   setNotificationBadge: state.badge,
 }));
 
-import { readThreadMuteMenu } from "./threadActionMenu.logic";
+import { readThreadNotificationMenu } from "./threadNotificationMenu";
+import { setThreadMute } from "../threadMutes";
+import { updateThreadNotificationOverrides } from "../threadNotificationOverrides";
 import { useUiStateStore } from "../uiStateStore";
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
 
@@ -515,14 +517,14 @@ it("keeps a waking thread silent until mute expires without replaying its reques
   state.inApp = true;
   app.start();
   const keys = ["one:thread"];
-  using _cleanup = { [Symbol.dispose]: () => readThreadMuteMenu(keys).run("unmute") };
-  readThreadMuteMenu(keys).run("mute:8");
+  using _cleanup = { [Symbol.dispose]: () => setThreadMute(keys, null) };
+  await readThreadNotificationMenu(keys).run("notifications:hour");
   const approval = { hasPendingApprovals: true };
   focused = true;
   state.shells.set("one", shell(approval));
   expect(state.toast).not.toHaveBeenCalled();
   focused = false;
-  vi.advanceTimersByTime(8 * 3_600_000 - 1);
+  vi.advanceTimersByTime(3_600_000 - 1);
   state.shells.set("one", shell({ hasPendingUserInput: true, pendingRequestId: "question" }));
   expect(TestNotification.sent).toHaveLength(0);
   expect(state.sound).not.toHaveBeenCalled();
@@ -534,7 +536,46 @@ it("keeps a waking thread silent until mute expires without replaying its reques
   expect(TestNotification.sent).toHaveLength(1);
   state.shells.set("one", shell({ ...approval, pendingRequestId: "new" }));
   expect(TestNotification.sent).toHaveLength(2);
-  readThreadMuteMenu(keys).run("mute:forever");
+  await readThreadNotificationMenu(keys).run("notifications:forever");
   expect(TestNotification.sent[1]!.close).toHaveBeenCalled();
   expect(TestNotification.sent[0]!.close).not.toHaveBeenCalled();
+});
+
+it("restores thread overrides after tomorrow's mute even with global alerts off", async () => {
+  await using app = setup();
+  using _timers = fakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 31, 23, 45));
+  state.mode = "off";
+  app.start();
+  const keys = ["one:thread"];
+  using _cleanup = {
+    [Symbol.dispose]: () => {
+      setThreadMute(keys, null);
+      updateThreadNotificationOverrides(keys, null);
+    },
+  };
+  const run = (action: string) => readThreadNotificationMenu(keys).run(action);
+  await run("notifications:inApp");
+  await run("notifications:sound");
+  await run("notifications:system");
+  await run("notifications:tomorrow");
+  const ask = (pendingRequestId: string) => shell({ hasPendingApprovals: true, pendingRequestId });
+  vi.setSystemTime(new Date(2027, 0, 1, 8, 59));
+  state.shells.set("one", ask("muted"));
+  expect(TestNotification.sent).toHaveLength(0);
+  expect(state.sound).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(60_000);
+  state.shells.set("two", ask("other"));
+  state.shells.set("one", ask("awake"));
+  expect(TestNotification.sent).toHaveLength(1);
+  expect(state.sound).toHaveBeenCalledTimes(1);
+  focused = true;
+  state.shells.set("one", ask("visible"));
+  expect(state.toast).toHaveBeenCalledTimes(1);
+  await run("notifications:reset");
+  expect(TestNotification.sent[0]!.close).toHaveBeenCalled();
+  expect(state.closeToast).toHaveBeenCalled();
+  state.shells.set("one", ask("global"));
+  expect(state.toast).toHaveBeenCalledTimes(1);
+  expect(state.sound).toHaveBeenCalledTimes(2);
 });

@@ -134,6 +134,11 @@ vi.mock("./useHandleNewThread", () => ({
   useNewThreadHandler: () => async () => recordEffect("draft"),
 }));
 vi.mock("./useSettings", () => ({
+  getClientSettings: () => ({
+    timestampFormat: "12-hour",
+    notificationMode: "off",
+    inAppNotificationsEnabled: false,
+  }),
   useClientSettings: (select: (settings: unknown) => unknown) =>
     select({
       confirmThreadDelete: true,
