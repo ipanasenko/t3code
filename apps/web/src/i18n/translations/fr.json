@@ -23614,5 +23614,15 @@
   "a20c235845dc6f7e": "Idées et statut",
   "f98a3eced4876b0c": "Loisirs et vie",
   "99787fcc8906b220": "Emoji",
-  "9f218771174cc38d": "Monogramme"
+  "9f218771174cc38d": "Monogramme",
+  "f0cd94593cb36847": "Pendant 1 heure",
+  "ef69761fb2c9a2f5": "Pendant 8 heures",
+  "62a7875166ff321a": "Pendant 24 heures",
+  "fd8f6e4bcc88bf19": "Indéfiniment",
+  "b9d2f18d8979851f": "Couper les notifications",
+  "590947fbce89e3e2": ["Couper les notifications (", ["count"], ")"],
+  "83f4910b9deaae96": "Réactiver les notifications",
+  "291f4ea77256067b": ["Réactiver les notifications (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notifications coupées indéfiniment",
+  "09b473121958e2ad": ["Notifications coupées jusqu’à ", ["time"]]
 }

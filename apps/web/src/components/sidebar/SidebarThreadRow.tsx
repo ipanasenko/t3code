@@ -46,6 +46,7 @@ import {
   AlarmClockIcon,
   AlarmClockOffIcon,
   ArrowRightLeftIcon,
+  BellOffIcon,
   BotIcon,
   CheckIcon,
   CircleAlertIcon,
@@ -92,7 +93,12 @@ import {
   useEnvironmentScope,
   useEnvironmentScopeDenied,
 } from "../../state/session";
-import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
+import type { ThreadMute } from "../../threadMutes";
+import {
+  formatDateTimeTimestamp,
+  formatRelativeTime,
+  parseTimestampDate,
+} from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
@@ -887,6 +893,7 @@ type SidebarThreadRowProps = {
   dragOverPinned: boolean;
   sweepAction: SidebarSweepAction | null;
   snoozeWakeLabelText: string | null;
+  mute?: ThreadMute | undefined;
   wokeAt: string | null;
   isActive: boolean;
   // Set on the active row only; scrolls it into view when a reveal is owed.
@@ -1469,6 +1476,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       onThreadActivate={onThreadActivate}
     />
   );
+  const muteExpired = useDeadlinePassed(typeof props.mute === "number" ? props.mute : null);
+  const muteLabel =
+    props.mute === undefined || muteExpired
+      ? null
+      : props.mute === "forever"
+        ? gt`Notifications muted indefinitely`
+        : gt`Notifications muted until ${{ time: formatDateTimeTimestamp(new Date(props.mute).toISOString(), props.timestampFormat) }}`;
+  const muteIndicator = muteLabel ? (
+    <SharedTooltipTrigger
+      render={
+        <span role="img" aria-label={muteLabel} className="inline-flex shrink-0 items-center" />
+      }
+      label={muteLabel}
+    >
+      <BellOffIcon aria-hidden className="size-3.5 text-muted-foreground" />
+    </SharedTooltipTrigger>
+  ) : null;
   const draftIndicator = hasUnsentDraft ? (
     <SharedTooltipTrigger
       render={
@@ -1907,6 +1931,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               data-sidebar-row={threadKey}
               data-sidebar-parent={props.navigationParent}
               aria-label={accessibility.label}
+              aria-description={muteLabel ?? undefined}
               aria-current={accessibility.current}
               data-testid={
                 outline
@@ -1965,6 +1990,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : multiline ? (
               titleLineItems
             ) : null}
+            {muteIndicator}
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
@@ -2148,6 +2174,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             data-sidebar-row={threadKey}
             data-sidebar-parent={props.navigationParent}
             aria-label={accessibility.label}
+            aria-description={muteLabel ?? undefined}
             aria-current={accessibility.current}
             data-testid="sidebar-row-card"
             aria-busy={isRegeneratingTitle || undefined}
@@ -2189,6 +2216,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
+              {muteIndicator}
               {pinIndicator}
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}

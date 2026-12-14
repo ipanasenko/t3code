@@ -23202,5 +23202,15 @@
   "a20c235845dc6f7e": "Ideas and status",
   "f98a3eced4876b0c": "Fun and life",
   "99787fcc8906b220": "Emoji",
-  "9f218771174cc38d": "Monogram"
+  "9f218771174cc38d": "Monogram",
+  "f0cd94593cb36847": "For 1 hour",
+  "ef69761fb2c9a2f5": "For 8 hours",
+  "62a7875166ff321a": "For 24 hours",
+  "fd8f6e4bcc88bf19": "Indefinitely",
+  "b9d2f18d8979851f": "Mute notifications",
+  "590947fbce89e3e2": ["Mute notifications (", ["count"], ")"],
+  "83f4910b9deaae96": "Unmute notifications",
+  "291f4ea77256067b": ["Unmute notifications (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notifications muted indefinitely",
+  "09b473121958e2ad": ["Notifications muted until ", ["time"]]
 }

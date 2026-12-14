@@ -100,6 +100,12 @@ On web and desktop, set **Settings → General → Project order** to **Manual**
 
 Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Snooze → Indefinitely** keeps a thread snoozed until you wake it (it still wakes early on approvals, questions, errors, or new messages). Choose **Wake thread** to bring a thread back early.
 
+### Mute notifications
+
+On web or desktop, right-click a thread or a selection of threads and choose **Mute notifications** for 1, 8, or 24 hours, or **Indefinitely**. Hover over the crossed-out bell to see when alerts resume. Choose **Unmute notifications** to return to your current notification settings early.
+
+A muted thread can still wake from snooze and appear in the sidebar. Even questions and approvals stay silent. Mute applies to popups, sounds, and system alerts in this browser profile or desktop app. Mobile push notifications are unchanged.
+
 ## Link a pull request
 
 The server automatically links open PRs matching an unsettled thread's branch. On web/desktop, right-click any PR link in a thread and choose **Link to thread** or **Unlink from thread** to override it.

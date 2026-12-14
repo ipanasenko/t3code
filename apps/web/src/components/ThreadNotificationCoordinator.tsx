@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { msg } from "gt-react";
 import { m } from "../i18n/messages";
 import {
@@ -33,6 +34,7 @@ import {
   threadNotificationTag,
   unlockNotificationAudio,
 } from "../threadNotifications";
+import { isThreadMuted, readThreadMutes, subscribeThreadMutes } from "../threadMutes";
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
@@ -89,6 +91,9 @@ export function startThreadNotifications(
     }
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
+  let mutes = readThreadMutes();
+  const muted = (environmentId: EnvironmentId, threadId: ThreadId, now = Date.now()) =>
+    isThreadMuted(mutes[scopedThreadKey({ environmentId, threadId })], now);
   let notificationSequence = 0;
   let scopedProjectKeys: ReadonlySet<string> | null = null;
   const inProjectScope = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) =>
@@ -156,6 +161,7 @@ export function startThreadNotifications(
       const ref = parseThreadKey(key);
       const state = watched.get(ref.environmentId)?.previous.get(ref.threadId);
       return (
+        muted(ref.environmentId, ref.threadId) ||
         hidden.has(key) ||
         (live !== null && !live.has(key)) ||
         (scopedProjectKeys !== null && (!state || !inProjectScope(ref.environmentId, state.thread)))
@@ -183,6 +189,7 @@ export function startThreadNotifications(
   ) => {
     const { thread, status } = state;
     if (
+      muted(environmentId, thread.id) ||
       !inProjectScope(environmentId, thread) ||
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
@@ -204,8 +211,11 @@ export function startThreadNotifications(
                 ? m(msg("Guest request"))
                 : m(msg("Input needed"));
     if (hasNotificationSound(mode)) {
-      void playNotificationSound(kind, () =>
-        hasNotificationSound(getClientSettings().notificationMode),
+      void playNotificationSound(
+        kind,
+        () =>
+          hasNotificationSound(getClientSettings().notificationMode) &&
+          !muted(environmentId, thread.id),
       );
     }
     const threadRef = { environmentId, threadId: thread.id };
@@ -371,7 +381,8 @@ export function startThreadNotifications(
         quiet:
           state.raw.latestRunStopRequested === true ||
           state.raw.latestRunQuiet === true ||
-          !inProjectScope(environmentId, state.thread),
+          !inProjectScope(environmentId, state.thread) ||
+          muted(environmentId, state.thread.id, now),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }
@@ -524,6 +535,10 @@ export function startThreadNotifications(
     },
   );
   const unsubscribeHidden = [
+    subscribeThreadMutes(() => {
+      mutes = readThreadMutes();
+      closeHiddenPending();
+    }),
     registry.subscribe(environmentThreadShells.hiddenThreadKeysAtom, closeHiddenPending),
     registry.subscribe(environmentThreadShells.anyEnvironmentHidingAtom, closeHiddenPending),
     registry.subscribe(environmentThreadShells.threadRefsAtom, closeHiddenPending),

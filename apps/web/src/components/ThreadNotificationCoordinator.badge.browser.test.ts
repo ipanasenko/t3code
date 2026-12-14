@@ -99,6 +99,7 @@ vi.mock(import("../threadNotifications"), async (original) => ({
   setNotificationBadge: state.badge,
 }));
 
+import { readThreadMuteMenu } from "./threadActionMenu.logic";
 import { useUiStateStore } from "../uiStateStore";
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
 
@@ -505,4 +506,35 @@ it("notifies like the sidebar when the filtered project has not loaded", async (
     }),
   );
   expect(TestNotification.sent.map(({ title }) => title)).toEqual(["Thread completed"]);
+});
+
+it("keeps a waking thread silent until mute expires without replaying its request", async () => {
+  await using app = setup();
+  using _timers = fakeTimers();
+  state.mode = "notifications-and-sound";
+  state.inApp = true;
+  app.start();
+  const keys = ["one:thread"];
+  using _cleanup = { [Symbol.dispose]: () => readThreadMuteMenu(keys).run("unmute") };
+  readThreadMuteMenu(keys).run("mute:8");
+  const approval = { hasPendingApprovals: true };
+  focused = true;
+  state.shells.set("one", shell(approval));
+  expect(state.toast).not.toHaveBeenCalled();
+  focused = false;
+  vi.advanceTimersByTime(8 * 3_600_000 - 1);
+  state.shells.set("one", shell({ hasPendingUserInput: true, pendingRequestId: "question" }));
+  expect(TestNotification.sent).toHaveLength(0);
+  expect(state.sound).not.toHaveBeenCalled();
+
+  state.shells.set("two", shell(approval));
+  expect(TestNotification.sent).toHaveLength(1);
+  vi.advanceTimersByTime(1);
+  state.shells.set("one", shell({ hasPendingUserInput: true, pendingRequestId: "question" }));
+  expect(TestNotification.sent).toHaveLength(1);
+  state.shells.set("one", shell({ ...approval, pendingRequestId: "new" }));
+  expect(TestNotification.sent).toHaveLength(2);
+  readThreadMuteMenu(keys).run("mute:forever");
+  expect(TestNotification.sent[1]!.close).toHaveBeenCalled();
+  expect(TestNotification.sent[0]!.close).not.toHaveBeenCalled();
 });

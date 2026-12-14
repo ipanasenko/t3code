@@ -23506,5 +23506,15 @@
   "a20c235845dc6f7e": "Ideas y estado",
   "f98a3eced4876b0c": "Ocio y vida",
   "99787fcc8906b220": "Emoji",
-  "9f218771174cc38d": "Monograma"
+  "9f218771174cc38d": "Monograma",
+  "f0cd94593cb36847": "Durante 1 hora",
+  "ef69761fb2c9a2f5": "Durante 8 horas",
+  "62a7875166ff321a": "Durante 24 horas",
+  "fd8f6e4bcc88bf19": "Indefinidamente",
+  "b9d2f18d8979851f": "Silenciar notificaciones",
+  "590947fbce89e3e2": ["Silenciar notificaciones (", ["count"], ")"],
+  "83f4910b9deaae96": "Reactivar notificaciones",
+  "291f4ea77256067b": ["Reactivar notificaciones (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notificaciones silenciadas indefinidamente",
+  "09b473121958e2ad": ["Notificaciones silenciadas hasta ", ["time"]]
 }
