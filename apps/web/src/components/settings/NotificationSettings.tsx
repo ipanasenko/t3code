@@ -45,7 +45,7 @@ export function NotificationSettings() {
             if (hasNotificationSound(value)) unlockNotificationAudio();
             if (hasDesktopNotifications(value)) {
               setRequesting(true);
-              const error = await requestSystemNotifications();
+              const error = await requestSystemNotifications(m);
               setRequesting(false);
               if (error) {
                 setPermissionMessage(error);

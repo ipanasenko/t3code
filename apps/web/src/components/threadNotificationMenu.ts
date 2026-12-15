@@ -1,7 +1,7 @@
 import type { ContextMenuItem } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, mSource } from "gt-react";
 import { getClientSettings } from "../hooks/useSettings";
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { isThreadMuted, readThreadMutes, setThreadMute } from "../threadMutes";
 import {
   type NotificationChannel,
@@ -35,7 +35,10 @@ function tomorrowMorning() {
   return date;
 }
 
-export function readThreadNotificationMenu(keys: readonly string[], resolve: MessageResolver = m) {
+export function readThreadNotificationMenu(
+  keys: readonly string[],
+  resolve: MessageResolver = mSource,
+) {
   const settings = getClientSettings();
   const overrides = readThreadNotificationOverrides();
   const mutes = readThreadMutes();
@@ -117,7 +120,7 @@ export function readThreadNotificationMenu(keys: readonly string[], resolve: Mes
       const enabled = !channels.every((value) => value[channel.key]);
       if (enabled && channel.key === "sound") unlockNotificationAudio();
       if (enabled && channel.key === "system") {
-        const error = await requestSystemNotifications();
+        const error = await requestSystemNotifications(resolve);
         if (error) {
           toastManager.add({ type: "error", title: error });
           return;

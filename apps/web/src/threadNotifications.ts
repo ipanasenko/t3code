@@ -1,5 +1,5 @@
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import { m } from "./i18n/messages";
+import type { MessageResolver } from "./i18n/messages";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import { msg, type Msg } from "gt-react";
@@ -23,7 +23,7 @@ export function hasDesktopNotifications(mode: NotificationMode) {
   return mode === "notifications" || mode === "notifications-and-sound";
 }
 
-export async function requestSystemNotifications(): Promise<string | null> {
+export async function requestSystemNotifications(m: MessageResolver): Promise<string | null> {
   if (typeof Notification === "undefined" || !window.isSecureContext) {
     return m(
       msg(
