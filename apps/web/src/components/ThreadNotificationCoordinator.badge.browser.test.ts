@@ -544,6 +544,7 @@ it("keeps a waking thread silent until mute expires without replaying its reques
   const approval = { hasPendingApprovals: true };
   focused = true;
   state.shells.set("one", shell(approval));
+  await vi.advanceTimersByTimeAsync(0);
   expect(state.toast).not.toHaveBeenCalled();
   focused = false;
   vi.advanceTimersByTime(3_600_000 - 1);
@@ -555,6 +556,7 @@ it("keeps a waking thread silent until mute expires without replaying its reques
   await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(1));
   vi.advanceTimersByTime(1);
   state.shells.set("one", shell({ hasPendingUserInput: true, pendingRequestId: "question" }));
+  await vi.advanceTimersByTimeAsync(0);
   expect(TestNotification.sent).toHaveLength(1);
   state.shells.set("one", shell({ ...approval, pendingRequestId: "new" }));
   await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(2));
@@ -582,6 +584,7 @@ it("replaces mixed mute durations without replaying a completion on expiry", asy
   expect(TestNotification.sent).toHaveLength(0);
   vi.advanceTimersByTime(3_600_000);
   complete("turn", "2026-09-13T07:00:00.000Z");
+  await vi.advanceTimersByTimeAsync(0);
   expect(TestNotification.sent).toHaveLength(0);
   complete("next", "2026-09-13T08:00:00.000Z");
   await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(2));
@@ -622,6 +625,7 @@ it("restores thread overrides after tomorrow's mute even with global alerts off"
   expect(TestNotification.sent[0]!.close).toHaveBeenCalled();
   expect(state.closeToast).toHaveBeenCalled();
   state.shells.set("one", ask("global"));
+  await vi.advanceTimersByTimeAsync(0);
   expect(state.toast).toHaveBeenCalledTimes(1);
   expect(state.sound).toHaveBeenCalledTimes(2);
 });
