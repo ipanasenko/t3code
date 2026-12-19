@@ -23775,5 +23775,17 @@
   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
   "1c62629150f90c20": "Todos los repositorios de este propietario",
   "d474542c17ada902": "Añadir anulación",
-  "8077d6efcae6cf94": "Cargando issues"
+  "8077d6efcae6cf94": "Cargando issues",
+  "83f4910b9deaae96": "Reactivar notificaciones",
+  "291f4ea77256067b": ["Reactivar notificaciones (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notificaciones silenciadas indefinidamente",
+  "09b473121958e2ad": ["Notificaciones silenciadas hasta ", ["time"]],
+  "a61dd7d9cea9c104": "Notificaciones del sistema",
+  "9bdaf6daf6a03981": "Sonido",
+  "b6a68741a3aa5d89": "Silenciar indefinidamente",
+  "b8b2c34933c3cf19": "Silenciar durante 1 hora",
+  "4aa970584e6094d1": "Silenciar hasta mañana",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Usar ajustes globales",
+  "dabbf8bb161155ff": ["Notificaciones (", ["count"], ")"]
 }

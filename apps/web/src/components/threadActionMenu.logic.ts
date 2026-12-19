@@ -2,6 +2,7 @@ import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/c
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
+import type { NotificationMenuId } from "./threadNotificationMenu";
 import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
@@ -17,6 +18,7 @@ export type ThreadActionMenuId =
   | "auto-settle"
   | "auto-settle:enabled"
   | "auto-settle:disabled"
+  | NotificationMenuId
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
@@ -118,6 +120,7 @@ export interface ThreadActionMenuState {
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
+  readonly notificationMenu: ContextMenuItem<NotificationMenuId> | null;
   readonly isSnoozed: boolean;
   readonly canSnoozeNow: boolean;
   readonly isRegeneratingTitle: boolean;
@@ -162,7 +165,9 @@ export type SidebarThreadMenuState = Omit<
  * Hand off are only submenus; their children decide.
  */
 export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean {
+  if (action.startsWith("notifications:")) return false;
   return ![
+    "notifications",
     "find",
     "organize",
     "hand-off",
@@ -399,6 +404,7 @@ export function buildSidebarThreadMenuItems(
               },
         ]
       : []),
+    ...(state.notificationMenu ? [state.notificationMenu] : []),
     ...(state.supports.settlement
       ? [
           state.isSettled
@@ -600,6 +606,7 @@ export function buildThreadActionMenuItems(
               },
         ]
       : []),
+    ...(state.notificationMenu ? [{ ...state.notificationMenu, icon: "bell" }] : []),
     ...(state.grouped !== undefined
       ? buildGroupMenuItems({ grouped: state.grouped, groups: state.groups ?? [] }, resolve)
       : []),

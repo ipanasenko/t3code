@@ -23846,5 +23846,17 @@
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
   "d474542c17ada902": "Überschreibung hinzufügen",
-  "8077d6efcae6cf94": "Issues werden geladen"
+  "8077d6efcae6cf94": "Issues werden geladen",
+  "83f4910b9deaae96": "Stummschaltung aufheben",
+  "291f4ea77256067b": ["Stummschaltung aufheben (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Benachrichtigungen dauerhaft stummgeschaltet",
+  "09b473121958e2ad": ["Benachrichtigungen stumm bis ", ["time"]],
+  "a61dd7d9cea9c104": "Systembenachrichtigungen",
+  "9bdaf6daf6a03981": "Ton",
+  "b6a68741a3aa5d89": "Unbegrenzt stummschalten",
+  "b8b2c34933c3cf19": "Für 1 Stunde stummschalten",
+  "4aa970584e6094d1": "Bis morgen stummschalten",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Globale Einstellungen verwenden",
+  "dabbf8bb161155ff": ["Benachrichtigungen (", ["count"], ")"]
 }

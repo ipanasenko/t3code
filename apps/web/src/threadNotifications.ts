@@ -1,3 +1,5 @@
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import type { MessageResolver } from "./i18n/messages";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import { msg, type Msg } from "gt-react";
@@ -19,6 +21,28 @@ export function hasNotificationSound(mode: NotificationMode) {
 
 export function hasDesktopNotifications(mode: NotificationMode) {
   return mode === "notifications" || mode === "notifications-and-sound";
+}
+
+export async function requestSystemNotifications(m: MessageResolver): Promise<string | null> {
+  if (typeof Notification === "undefined" || !window.isSecureContext) {
+    return m(
+      msg(
+        "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
+      ),
+    );
+  }
+  if (Notification.permission === "granted") return null;
+  const permission = await settlePromise(() => Notification.requestPermission());
+  if (permission._tag === "Failure") {
+    return m(msg("Notifications are unavailable in this browser. Sound only is still available."));
+  }
+  return permission.value === "granted"
+    ? null
+    : m(
+        msg(
+          "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
+        ),
+      );
 }
 
 const TAG_HASH_OFFSET_BASIS = 0xcbf29ce484222325n;

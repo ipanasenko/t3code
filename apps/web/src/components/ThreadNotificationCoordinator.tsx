@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { getMessages, msg, mSource } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import {
@@ -10,7 +11,6 @@ import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
 import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import type { AtomRegistry } from "effect/reactivity";
 import {
@@ -26,13 +26,17 @@ import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
 import {
-  hasDesktopNotifications,
-  hasNotificationSound,
   playNotificationSound,
   setNotificationBadge,
   threadNotificationTag,
   unlockNotificationAudio,
 } from "../threadNotifications";
+import {
+  notificationChannels,
+  readThreadNotificationOverrides,
+  subscribeThreadNotificationOverrides,
+} from "../threadNotificationOverrides";
+import { isThreadMuted, readThreadMutes, subscribeThreadMutes } from "../threadMutes";
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
@@ -89,6 +93,15 @@ export function startThreadNotifications(
     }
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
+  let overrides = readThreadNotificationOverrides();
+  const channels = (environmentId: EnvironmentId, threadId: ThreadId) =>
+    notificationChannels(
+      getClientSettings(),
+      overrides[scopedThreadKey({ environmentId, threadId })],
+    );
+  let mutes = readThreadMutes();
+  const muted = (environmentId: EnvironmentId, threadId: ThreadId, now = Date.now()) =>
+    isThreadMuted(mutes[scopedThreadKey({ environmentId, threadId })], now);
   let notificationSequence = 0;
   let scopedProjectKeys: ReadonlySet<string> | null = null;
   const inProjectScope = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) =>
@@ -156,15 +169,20 @@ export function startThreadNotifications(
       const ref = parseThreadKey(key);
       const state = watched.get(ref.environmentId)?.previous.get(ref.threadId);
       return (
+        muted(ref.environmentId, ref.threadId) ||
         hidden.has(key) ||
         (live !== null && !live.has(key)) ||
         (scopedProjectKeys !== null && (!state || !inProjectScope(ref.environmentId, state.thread)))
       );
     };
-    closeToasts(shouldClose);
+    closeToasts((key) => {
+      const ref = parseThreadKey(key);
+      return shouldClose(key) || !channels(ref.environmentId, ref.threadId).inApp;
+    });
     const count = pending.size;
     for (const [tag, entry] of pending) {
-      if (!shouldClose(threadKey(entry))) continue;
+      if (!shouldClose(threadKey(entry)) && channels(entry.environmentId, entry.threadId).system)
+        continue;
       entry.notification.close();
       pending.delete(tag);
     }
@@ -184,13 +202,14 @@ export function startThreadNotifications(
   ) => {
     const { thread, status } = state;
     if (
+      muted(environmentId, thread.id) ||
       !inProjectScope(environmentId, thread) ||
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
         .has(threadKey({ environmentId, threadId: thread.id }))
     )
       return;
-    const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();
+    const alerts = channels(environmentId, thread.id);
     const active = activeThread();
     const title =
       kind === "completion"
@@ -204,16 +223,17 @@ export function startThreadNotifications(
               : status === "request"
                 ? m(msg("Guest request"))
                 : m(msg("Input needed"));
-    if (hasNotificationSound(mode)) {
-      void playNotificationSound(kind, () =>
-        hasNotificationSound(getClientSettings().notificationMode),
+    if (alerts.sound) {
+      void playNotificationSound(
+        kind,
+        () => channels(environmentId, thread.id).sound && !muted(environmentId, thread.id),
       );
     }
     const threadRef = { environmentId, threadId: thread.id };
     // A thread watched in its own focused window needs no toast or OS notification.
     if (isThreadPopoutFocused(threadRef)) return;
     if (
-      inAppNotificationsEnabled &&
+      alerts.inApp &&
       document.visibilityState === "visible" &&
       document.hasFocus() &&
       // The main window has only a placeholder for a popped-out thread.
@@ -258,7 +278,7 @@ export function startThreadNotifications(
       return;
     }
     if (
-      !hasDesktopNotifications(mode) ||
+      !alerts.system ||
       (document.visibilityState === "visible" && document.hasFocus()) ||
       typeof Notification === "undefined" ||
       Notification.permission !== "granted"
@@ -372,7 +392,8 @@ export function startThreadNotifications(
         quiet:
           state.raw.latestRunStopRequested === true ||
           state.raw.latestRunQuiet === true ||
-          !inProjectScope(environmentId, state.thread),
+          !inProjectScope(environmentId, state.thread) ||
+          muted(environmentId, state.thread.id, now),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }
@@ -385,7 +406,7 @@ export function startThreadNotifications(
       unsubscribe: () => {},
       gate: createThreadNotificationGate<ThreadId>((threadId, kind) => {
         const state = entry.previous.get(threadId);
-        if (!state) return;
+        if (!state || muted(environmentId, threadId)) return;
         void getMessages().then((m) => {
           if (watched.get(environmentId) !== entry) return;
           const current = entry.previous.get(threadId);
@@ -438,9 +459,8 @@ export function startThreadNotifications(
     return entry;
   };
 
+  let enabled = false;
   const syncEnvironments = () => {
-    const { notificationMode, inAppNotificationsEnabled } = getClientSettings();
-    const enabled = notificationMode !== "off" || inAppNotificationsEnabled;
     if (!enabled) closeToasts(() => true);
     const environmentIds = enabled ? registry.get(environmentSummaries.environmentIdsAtom) : [];
     const activeIds = new Set(environmentIds);
@@ -466,38 +486,41 @@ export function startThreadNotifications(
     if (count !== pending.size) setNotificationBadge(pending.size);
   };
 
-  // Listeners that only exist for some notification modes, rebuilt when the mode changes.
-  let appliedMode: ClientSettings["notificationMode"] | null = null;
-  let stopModeListeners = () => {};
-  const applyMode = () => {
-    const nextMode = getClientSettings().notificationMode;
-    if (nextMode === appliedMode) return;
-    appliedMode = nextMode;
-    stopModeListeners();
-    clearPending();
-    const stops: Array<() => void> = [];
-    if (hasDesktopNotifications(nextMode)) {
+  let stopSystem: (() => void) | undefined;
+  let stopSound: (() => void) | undefined;
+  const syncChannels = () => {
+    const defaults = notificationChannels(getClientSettings());
+    const values = Object.values(overrides);
+    // Keep listeners ready for the first event after a mute expires, even with global alerts off.
+    const system = defaults.system || values.some((value) => value.system);
+    const sound = defaults.sound || values.some((value) => value.sound);
+    enabled = system || sound || defaults.inApp || values.some((value) => value.inApp);
+    if (system && !stopSystem) {
       const unsubscribeBadgeClear = window.desktopBridge?.onNotificationBadgeClear(clearPending);
       window.addEventListener("focus", clearPending);
-      stops.push(() => {
+      stopSystem = () => {
         unsubscribeBadgeClear?.();
         window.removeEventListener("focus", clearPending);
         clearPending();
-      });
+      };
+    } else if (!system && stopSystem) {
+      stopSystem();
+      stopSystem = undefined;
     }
-    if (hasNotificationSound(nextMode)) {
+    if (sound && !stopSound) {
       // Electron's default autoplay policy needs no gesture, unlike browsers.
       if (window.desktopBridge) unlockNotificationAudio();
       document.addEventListener("pointerdown", unlockNotificationAudio);
       document.addEventListener("keydown", unlockNotificationAudio);
-      stops.push(() => {
+      stopSound = () => {
         document.removeEventListener("pointerdown", unlockNotificationAudio);
         document.removeEventListener("keydown", unlockNotificationAudio);
-      });
+      };
+    } else if (!sound && stopSound) {
+      stopSound();
+      stopSound = undefined;
     }
-    stopModeListeners = () => {
-      for (const stop of stops) stop();
-    };
+    syncEnvironments();
   };
 
   const syncProjectScope = () => {
@@ -529,8 +552,7 @@ export function startThreadNotifications(
   ];
   const onSettings = () => {
     syncProjectScope();
-    applyMode();
-    syncEnvironments();
+    syncChannels();
   };
   const unsubscribeSettings = subscribeClientSettings(onSettings);
   const unsubscribeEnvironmentIds = registry.subscribe(
@@ -541,11 +563,21 @@ export function startThreadNotifications(
     },
   );
   const unsubscribeHidden = [
+    subscribeThreadNotificationOverrides(() => {
+      overrides = readThreadNotificationOverrides();
+      closeHiddenPending();
+      syncChannels();
+    }),
+    subscribeThreadMutes(() => {
+      mutes = readThreadMutes();
+      closeHiddenPending();
+    }),
     registry.subscribe(environmentThreadShells.hiddenThreadKeysAtom, closeHiddenPending),
     registry.subscribe(environmentThreadShells.anyEnvironmentHidingAtom, closeHiddenPending),
     registry.subscribe(environmentThreadShells.threadRefsAtom, closeHiddenPending),
   ];
   const unsubscribeRoute = router.subscribe("onResolved", closeOpenedThreadToasts);
+  setNotificationBadge(0);
   onSettings();
 
   return () => {
@@ -557,7 +589,8 @@ export function startThreadNotifications(
     unsubscribeRoute();
     for (const entry of watched.values()) entry.unsubscribe();
     watched.clear();
-    stopModeListeners();
+    stopSound?.();
+    stopSystem?.();
     closeToasts(() => true);
   };
 }

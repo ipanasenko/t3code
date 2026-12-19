@@ -6,6 +6,7 @@ import type { AtomRegistry } from "effect/reactivity";
 
 import type { MessageResolver } from "../i18n/messages";
 import { useComposerDraftStore } from "../composerDraftStore";
+import { isThreadMuted, readThreadMutes, subscribeThreadMutes } from "../threadMutes";
 import { createLiveRegion } from "../hooks/useLiveRegion";
 import { liveShellEnvironmentIdsAtom } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
@@ -38,25 +39,28 @@ export function startBackgroundThreadAnnouncements(
   m: MessageResolver,
 ): () => void {
   let memory: BackgroundThreadMemory = new Map();
+  let mutes = readThreadMutes();
   let openThreadKey = readOpenThreadKey(router);
 
   const update = () => {
     const threads = registry.get(environmentThreadShells.quietThreadShellsAtom);
     const liveEnvironmentIds = registry.get(liveShellEnvironmentIdsAtom);
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
     const snapshots: BackgroundThreadSnapshot[] = [];
     for (const thread of threads) {
       // Subagents and side chats have no row of their own; their requests surface on the parent.
       if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) continue;
       if (!liveEnvironmentIds.has(thread.environmentId)) continue;
+      const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
       snapshots.push({
-        key: scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+        key,
         title: thread.title,
         ...resolveBackgroundThreadRequest(thread),
         runId: thread.latestRun?.runId ?? null,
         runStatus: resolveBackgroundThreadRunStatus(thread),
         activeRunId: thread.runtime?.activeRunId ?? null,
-        snoozed: effectiveSnoozed(thread, { now }),
+        silent: isThreadMuted(mutes[key], nowMs) || effectiveSnoozed(thread, { now }),
       });
     }
     const next = nextBackgroundThreadAnnouncement(memory, snapshots, openThreadKey, m);
@@ -73,6 +77,9 @@ export function startBackgroundThreadAnnouncements(
   };
 
   const unsubscribes = [
+    subscribeThreadMutes(() => {
+      mutes = readThreadMutes();
+    }),
     registry.subscribe(environmentThreadShells.quietThreadShellsAtom, update),
     registry.subscribe(liveShellEnvironmentIdsAtom, update),
     router.subscribe("onResolved", updateOpenThread),

@@ -23784,5 +23784,17 @@
   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
   "1c62629150f90c20": "Todos os repositórios deste proprietário",
   "d474542c17ada902": "Adicionar substituição",
-  "8077d6efcae6cf94": "Carregando issues"
+  "8077d6efcae6cf94": "Carregando issues",
+  "83f4910b9deaae96": "Reativar notificações",
+  "291f4ea77256067b": ["Reativar notificações (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notificações silenciadas indefinidamente",
+  "09b473121958e2ad": ["Notificações silenciadas até ", ["time"]],
+  "a61dd7d9cea9c104": "Notificações do sistema",
+  "9bdaf6daf6a03981": "Som",
+  "b6a68741a3aa5d89": "Silenciar indefinidamente",
+  "b8b2c34933c3cf19": "Silenciar por 1 hora",
+  "4aa970584e6094d1": "Silenciar até amanhã",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Usar configurações globais",
+  "dabbf8bb161155ff": ["Notificações (", ["count"], ")"]
 }

@@ -66,6 +66,11 @@ import { usePreviewMiniPlayerStore } from "../previewMiniPlayerStore";
 import { clearThreadPreviewState } from "../previewStateStore";
 import { useRightPanelStore } from "../rightPanelStore";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
+import {
+  readThreadNotificationOverrides,
+  updateThreadNotificationOverrides,
+} from "../threadNotificationOverrides";
+import { readThreadMutes, setThreadMute } from "../threadMutes";
 import { removeThreadDetailsExpanded } from "../threadDetailsExpandedStore";
 import { buildThreadRouteParams, resolveThreadRouteRef } from "../threadRoutes";
 import { formatWorktreePathForDisplay, getOrphanedWorktreePathForThread } from "../worktreeCleanup";
@@ -308,12 +313,15 @@ function expireThreadUndos(target: ScopedThreadRef, kinds: readonly string[]) {
   for (const kind of kinds) ThreadUndo.invalidate(kind, scopedThreadKey(target));
 }
 
-function clearDeletedThreadPanelState(ref: ScopedThreadRef) {
+function clearDeletedThreadUiState(ref: ScopedThreadRef) {
   clearThreadPreviewState(ref);
   useRightPanelStore.getState().removeThread(ref);
   useDiffPanelStore.getState().removeThread(ref);
   usePreviewMiniPlayerStore.getState().removeThread(ref);
   removeThreadDetailsExpanded(ref);
+  const key = scopedThreadKey(ref);
+  if (readThreadMutes()[key] !== undefined) setThreadMute([key], null);
+  if (readThreadNotificationOverrides()[key]) updateThreadNotificationOverrides([key], null);
 }
 
 /** A No project thread that already has its own folder, on a server that can promote it. */
@@ -581,7 +589,7 @@ export function useThreadActions() {
         expireThreadUndos(target, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
         refreshArchivedThreadsForEnvironment(target.environmentId);
         clearTerminalUiState(target);
-        clearDeletedThreadPanelState(target);
+        clearDeletedThreadUiState(target);
       }
       return result;
     }
@@ -806,7 +814,7 @@ export function useThreadActions() {
       threadRef,
     );
     clearTerminalUiState(threadRef);
-    clearDeletedThreadPanelState(threadRef);
+    clearDeletedThreadUiState(threadRef);
 
     if (shouldNavigateToFallback && !navigatedDuringDelete) {
       const fallbackThread = fallbackThreadId

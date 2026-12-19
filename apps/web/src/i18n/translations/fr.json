@@ -23883,5 +23883,17 @@
   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
   "d474542c17ada902": "Ajouter un remplacement",
-  "8077d6efcae6cf94": "Chargement des tickets"
+  "8077d6efcae6cf94": "Chargement des tickets",
+  "83f4910b9deaae96": "Réactiver les notifications",
+  "291f4ea77256067b": ["Réactiver les notifications (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notifications coupées indéfiniment",
+  "09b473121958e2ad": ["Notifications coupées jusqu’à ", ["time"]],
+  "a61dd7d9cea9c104": "Notifications système",
+  "9bdaf6daf6a03981": "Son",
+  "b6a68741a3aa5d89": "Couper indéfiniment",
+  "b8b2c34933c3cf19": "Couper pendant 1 heure",
+  "4aa970584e6094d1": "Couper jusqu’à demain",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Utiliser les paramètres globaux",
+  "dabbf8bb161155ff": ["Notifications (", ["count"], ")"]
 }

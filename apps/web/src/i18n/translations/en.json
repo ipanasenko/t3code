@@ -23467,5 +23467,17 @@
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
   "d474542c17ada902": "Add override",
-  "8077d6efcae6cf94": "Loading issues"
+  "8077d6efcae6cf94": "Loading issues",
+  "83f4910b9deaae96": "Unmute notifications",
+  "291f4ea77256067b": ["Unmute notifications (", ["count"], ")"],
+  "4dcd5a97eef9116e": "Notifications muted indefinitely",
+  "09b473121958e2ad": ["Notifications muted until ", ["time"]],
+  "a61dd7d9cea9c104": "System notifications",
+  "9bdaf6daf6a03981": "Sound",
+  "b6a68741a3aa5d89": "Mute indefinitely",
+  "b8b2c34933c3cf19": "Mute for 1 hour",
+  "4aa970584e6094d1": "Mute until tomorrow",
+  "ec88119e5d2dfbe2": "Global",
+  "5960809b142a1940": "Use global settings",
+  "dabbf8bb161155ff": ["Notifications (", ["count"], ")"]
 }
