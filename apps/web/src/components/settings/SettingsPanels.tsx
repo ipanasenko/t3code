@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
+import { useHasThreadSoundOrSystemOverride } from "../../threadNotificationOverrides";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import {
@@ -873,6 +874,7 @@ function AutoSettleDaysInput({
 }
 
 export function GeneralSettingsPanel() {
+  const hasThreadAlerts = useHasThreadSoundOrSystemOverride();
   const gt = useGT();
   const m = useMessages();
   const setting = useSearchableSetting();
@@ -895,7 +897,7 @@ export function GeneralSettingsPanel() {
           control={
             <Switch
               checked={settings.notificationsOnlyWhenNeeded}
-              disabled={settings.notificationMode === "off"}
+              disabled={settings.notificationMode === "off" && !hasThreadAlerts}
               onCheckedChange={(checked) =>
                 updateSettings({ notificationsOnlyWhenNeeded: checked })
               }

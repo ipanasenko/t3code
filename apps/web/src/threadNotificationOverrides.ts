@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import {
   readLocalStorageValue,
   subscribeLocalStorageKey,
+  useLocalStorage,
   writeLocalStorageValue,
 } from "./hooks/useLocalStorage";
 import { hasDesktopNotifications, hasNotificationSound } from "./threadNotifications";
@@ -16,11 +17,17 @@ const Overrides = Schema.Record(
     sound: Schema.optionalKey(Schema.Boolean),
   }),
 );
+const EMPTY_OVERRIDES: typeof Overrides.Type = {};
 type Override = (typeof Overrides.Type)[string];
 export type NotificationChannel = keyof Override;
 
 export function readThreadNotificationOverrides() {
-  return readLocalStorageValue(STORAGE_KEY, {}, Overrides);
+  return readLocalStorageValue(STORAGE_KEY, EMPTY_OVERRIDES, Overrides);
+}
+
+export function useHasThreadSoundOrSystemOverride() {
+  const [overrides] = useLocalStorage(STORAGE_KEY, EMPTY_OVERRIDES, Overrides);
+  return Object.values(overrides).some((value) => value.sound || value.system);
 }
 
 export function subscribeThreadNotificationOverrides(onChange: () => void) {
@@ -46,7 +53,7 @@ export function updateThreadNotificationOverrides(keys: readonly string[], patch
       }
       return next;
     },
-    {},
+    EMPTY_OVERRIDES,
     Overrides,
   );
 }
