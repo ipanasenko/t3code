@@ -6,6 +6,7 @@ import {
   type PendingSubagentRequest,
   presentThreadShell,
 } from "@t3tools/client-runtime/state/models";
+import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
@@ -94,11 +95,24 @@ export function startThreadNotifications(
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
   let overrides = readThreadNotificationOverrides();
-  const channels = (environmentId: EnvironmentId, threadId: ThreadId) =>
-    notificationChannels(
-      getClientSettings(),
+  const channels = (
+    environmentId: EnvironmentId,
+    threadId: ThreadId,
+    kind?: ThreadNotificationKind,
+  ) => {
+    const settings = getClientSettings();
+    const alerts = notificationChannels(
+      settings,
       overrides[scopedThreadKey({ environmentId, threadId })],
     );
+    if (
+      kind === "completion" &&
+      !resolveThreadAlertKinds(settings.notificationsOnlyWhenNeeded).notifyOnCompletion
+    ) {
+      return { ...alerts, sound: false, system: false };
+    }
+    return alerts;
+  };
   let mutes = readThreadMutes();
   const muted = (environmentId: EnvironmentId, threadId: ThreadId, now = Date.now()) =>
     isThreadMuted(mutes[scopedThreadKey({ environmentId, threadId })], now);
@@ -209,7 +223,7 @@ export function startThreadNotifications(
         .has(threadKey({ environmentId, threadId: thread.id }))
     )
       return;
-    const alerts = channels(environmentId, thread.id);
+    const alerts = channels(environmentId, thread.id, kind);
     const active = activeThread();
     const title =
       kind === "completion"
@@ -226,7 +240,7 @@ export function startThreadNotifications(
     if (alerts.sound) {
       void playNotificationSound(
         kind,
-        () => channels(environmentId, thread.id).sound && !muted(environmentId, thread.id),
+        () => channels(environmentId, thread.id, kind).sound && !muted(environmentId, thread.id),
       );
     }
     const threadRef = { environmentId, threadId: thread.id };

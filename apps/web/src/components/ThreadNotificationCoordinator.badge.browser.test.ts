@@ -11,6 +11,7 @@ import { RELEASED_COMPLETION_GRACE_MS } from "./ThreadNotificationCoordinator.lo
 const state = vi.hoisted(() => ({
   mode: "notifications",
   inApp: false,
+  onlyWhenNeeded: false,
   toast: vi.fn(),
   closeToast: vi.fn(),
   shells: null as unknown as { set: (id: string, value: unknown) => void },
@@ -88,6 +89,7 @@ vi.mock(import("../hooks/useSettings"), async (original) => ({
   getClientSettings: (() => ({
     notificationMode: state.mode,
     inAppNotificationsEnabled: state.inApp,
+    notificationsOnlyWhenNeeded: state.onlyWhenNeeded,
     sidebarProjectGroupingMode: "repository",
     sidebarProjectGroupingOverrides: {},
   })) as never,
@@ -230,6 +232,7 @@ function setup() {
   stack.defer(() => testRegistry.dispose());
   state.mode = "notifications";
   state.inApp = false;
+  state.onlyWhenNeeded = false;
   state.settingsListeners.clear();
   useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
   stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
@@ -474,6 +477,24 @@ it("closes a completion notification once the thread is read on another client",
   expect(state.badge).toHaveBeenLastCalledWith(0);
 });
 
+it("stays quiet for finished turns but still alerts approvals when only notifying on need", async () => {
+  await using app = setup();
+  state.mode = "notifications-and-sound";
+  state.onlyWhenNeeded = true;
+  app.start();
+  state.shells.set(
+    "one",
+    shell({
+      latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:05:00.000Z" },
+    }),
+  );
+  state.shells.set("two", shell({ hasPendingApprovals: true }));
+  await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(1));
+  expect(TestNotification.sent[0]?.title).toBe("Approval needed");
+  expect(state.sound).toHaveBeenCalledTimes(1);
+  expect(state.sound).toHaveBeenCalledWith("input", expect.any(Function));
+});
+
 it("gives each Windows notification for a thread its own tag and closes the previous one", async () => {
   await using app = setup();
   using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
@@ -612,6 +633,7 @@ it("restores thread overrides after tomorrow's mute even with global alerts off"
   using _timers = fakeTimers();
   vi.setSystemTime(new Date(2026, 11, 31, 23, 45));
   state.mode = "off";
+  state.onlyWhenNeeded = true;
   app.start();
   const keys = ["one:thread"];
   using _cleanup = {
@@ -631,18 +653,25 @@ it("restores thread overrides after tomorrow's mute even with global alerts off"
   expect(TestNotification.sent).toHaveLength(0);
   expect(state.sound).not.toHaveBeenCalled();
   vi.advanceTimersByTime(60_000);
+  const completed = (turnId: string, completedAt: string) =>
+    shell({ latestTurn: { turnId, state: "completed", completedAt } });
+  state.shells.set("one", completed("background", "2027-01-01T09:00:00.000Z"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(TestNotification.sent).toHaveLength(0);
+  expect(state.sound).not.toHaveBeenCalled();
   state.shells.set("two", ask("other"));
   state.shells.set("one", ask("awake"));
   await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(1));
   expect(state.sound).toHaveBeenCalledTimes(1);
   focused = true;
-  state.shells.set("one", ask("visible"));
+  state.shells.set("one", completed("foreground", "2027-01-01T09:01:00.000Z"));
   await vi.waitFor(() => expect(state.toast).toHaveBeenCalledTimes(1));
+  expect(state.sound).toHaveBeenCalledTimes(1);
   await run("notifications:reset");
   expect(TestNotification.sent[0]!.close).toHaveBeenCalled();
   expect(state.closeToast).toHaveBeenCalled();
   state.shells.set("one", ask("global"));
   await vi.advanceTimersByTimeAsync(0);
   expect(state.toast).toHaveBeenCalledTimes(1);
-  expect(state.sound).toHaveBeenCalledTimes(2);
+  expect(state.sound).toHaveBeenCalledTimes(1);
 });
